@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPDB Pondok Pesantren Kreatif Sukamakmur</title>
+<meta name="description" content="Pendaftaran santri baru Pondok Pesantren Kreatif Sukamakmur. Daftar online, cek status, dan cetak bukti pendaftaran.">
+<meta name="theme-color" content="#0e5a68">
+<link rel="icon" href="logo.webp" type="image/webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#atas"><img src="logo.webp" alt="" width="40" height="40"><span>Pesantren Kreatif Sukamakmur</span></a>
+  <nav>
+    <a href="#alur">Alur</a>
+    <a href="#syarat">Syarat</a>
+    <a href="#daftar" class="btn sm">Daftar</a>
+  </nav>
+</header>
+
+<main id="atas">
+  <section class="hero">
+    <img src="logo.webp" alt="Logo Pondok Pesantren Kreatif Sukamakmur" width="160" height="160">
+    <div>
+      <p class="badge" id="tahunAjaran">Penerimaan Santri Baru</p>
+      <h1>Belajar agama, tumbuh kreatif, berakhlak mulia.</h1>
+      <p class="lead">Isi formulir pendaftaran dari ponsel Anda. Data langsung tersimpan di panitia, dan Anda mendapat nomor pendaftaran.</p>
+      <p class="cta">
+        <a class="btn" href="#daftar">Daftar sekarang</a>
+        <a class="btn ghost" href="#status">Cek status pendaftaran</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="alur" class="wrap">
+    <h2>Alur pendaftaran</h2>
+    <ol class="steps">
+      <li><b>Isi formulir</b><span>Lengkapi data santri, orang tua, dan sekolah asal.</span></li>
+      <li><b>Simpan nomor</b><span>Catat atau cetak bukti pendaftaran Anda.</span></li>
+      <li><b>Konfirmasi panitia</b><span>Panitia menghubungi wali melalui WhatsApp.</span></li>
+      <li><b>Tes &amp; wawancara</b><span>Ikuti tes baca Al-Qur'an dan wawancara sesuai jadwal.</span></li>
+      <li><b>Pengumuman</b><span>Cek hasil seleksi di halaman ini.</span></li>
+    </ol>
+  </section>
+
+  <section id="syarat" class="wrap two">
+    <div>
+      <h2>Syarat pendaftaran</h2>
+      <ul class="plain">
+        <li>Lulusan SD/MI (untuk MTs) atau SMP/MTs (untuk MA)</li>
+        <li>Fotokopi akta kelahiran dan Kartu Keluarga</li>
+        <li>Pas foto 3x4 sebanyak 2 lembar</li>
+        <li>Fotokopi rapor terakhir</li>
+        <li>Sehat jasmani dan rohani</li>
+      </ul>
+      <p class="note">Berkas fisik dibawa saat daftar ulang. Tidak perlu diunggah di sini.</p>
+    </div>
+    <div>
+      <h2>Jadwal</h2>
+      <dl class="plain" id="jadwal"></dl>
+    </div>
+  </section>
+
+  <section id="daftar" class="wrap">
+    <h2>Formulir pendaftaran</h2>
+    <form id="form" novalidate autocomplete="off">
+      <ol class="progress" aria-hidden="true"><li class="on">Data santri</li><li>Orang tua</li><li>Sekolah asal</li></ol>
+
+      <fieldset class="step on">
+        <legend>Data santri</legend>
+        <label>Nama lengkap sesuai akta
+          <input name="nama" required maxlength="80" autocomplete="name"></label>
+        <label>NIK (16 digit)
+          <input name="nik" required inputmode="numeric" pattern="\d{16}" maxlength="16"></label>
+        <div class="row">
+          <label>Jenis kelamin
+            <select name="jk" required><option value="">Pilih</option><option>Laki-laki</option><option>Perempuan</option></select></label>
+          <label>Jenjang yang dituju
+            <select name="jenjang" required><option value="">Pilih</option><option>MTs</option><option>MA</option></select></label>
+        </div>
+        <div class="row">
+          <label>Tempat lahir
+            <input name="tempat_lahir" required maxlength="40"></label>
+          <label>Tanggal lahir
+            <input name="tgl_lahir" type="date" required></label>
+        </div>
+        <label>Alamat lengkap
+          <textarea name="alamat" required rows="3" maxlength="250"></textarea></label>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend>Orang tua / wali</legend>
+        <label>Nama ayah
+          <input name="ayah" required maxlength="80"></label>
+        <label>Nama ibu
+          <input name="ibu" required maxlength="80"></label>
+        <label>Pekerjaan orang tua
+          <input name="pekerjaan" maxlength="60"></label>
+        <label>Nomor WhatsApp wali
+          <input name="wa" required type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="16" autocomplete="tel"></label>
+        <label>Email (opsional)
+          <input name="email" type="email" maxlength="80" autocomplete="email"></label>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend>Sekolah asal</legend>
+        <label>Nama sekolah asal
+          <input name="sekolah" required maxlength="80"></label>
+        <div class="row">
+          <label>Tahun lulus
+            <input name="lulus" required inputmode="numeric" pattern="\d{4}" maxlength="4"></label>
+          <label>Hafalan Al-Qur'an (juz)
+            <input name="juz" inputmode="numeric" maxlength="2" placeholder="0"></label>
+        </div>
+        <label>Catatan untuk panitia (opsional)
+          <textarea name="catatan" rows="3" maxlength="300"></textarea></label>
+        <label class="check"><input type="checkbox" name="setuju" required> Data yang saya isi benar dan dapat dihubungi oleh panitia.</label>
+      </fieldset>
+
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="msg" id="msg" role="alert"></p>
+      <div class="nav">
+        <button type="button" class="btn ghost" id="prev" hidden>Kembali</button>
+        <button type="button" class="btn" id="next">Lanjut</button>
+        <button type="submit" class="btn" id="kirim" hidden>Kirim pendaftaran</button>
+      </div>
+    </form>
+
+    <div id="sukses" class="ok" hidden>
+      <h3>Pendaftaran terkirim</h3>
+      <p>Nomor pendaftaran Anda:</p>
+      <p class="nomor" id="nomor"></p>
+      <p>Simpan nomor ini untuk cek status. Panitia akan menghubungi wali melalui WhatsApp.</p>
+      <p class="cta"><button class="btn" id="cetak">Cetak bukti</button> <button class="btn ghost" id="baru">Daftar santri lain</button></p>
+    </div>
+  </section>
+
+  <section id="status" class="wrap">
+    <h2>Cek status pendaftaran</h2>
+    <form id="cek" class="inline" novalidate>
+      <label>Nomor pendaftaran
+        <input name="no" placeholder="PSB-2026-0001" required maxlength="20"></label>
+      <button class="btn" type="submit">Cek status</button>
+    </form>
+    <p class="msg" id="hasil" role="status"></p>
+  </section>
+</main>
+
+<footer>
+  <p><b>Pondok Pesantren Kreatif Sukamakmur</b></p>
+  <p>Panitia PPDB: <a id="waLink" href="#">WhatsApp</a></p>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
