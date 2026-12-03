@@ -26,7 +26,7 @@
     <div>
       <p class="badge" id="tahunAjaran">Penerimaan Santri Baru</p>
       <h1>Belajar agama, tumbuh kreatif, berakhlak mulia.</h1>
-      <p class="lead">Isi formulir pendaftaran dari ponsel Anda. Data langsung tersimpan di panitia, dan Anda mendapat nomor pendaftaran.</p>
+      <p class="lead">Isi formulir pendaftaran dari ponsel Anda. Data dan berkas langsung tersimpan di panitia, dan Anda mendapat nomor pendaftaran.</p>
       <p class="cta">
         <a class="btn" href="#daftar">Daftar sekarang</a>
         <a class="btn ghost" href="#status">Cek status pendaftaran</a>
@@ -37,7 +37,7 @@
   <section id="alur" class="wrap">
     <h2>Alur pendaftaran</h2>
     <ol class="steps">
-      <li><b>Isi formulir</b><span>Lengkapi data santri, orang tua, dan sekolah asal.</span></li>
+      <li><b>Isi formulir &amp; unggah berkas</b><span>Lengkapi data santri, orang tua, sekolah asal, dan dokumen pendukung.</span></li>
       <li><b>Simpan nomor</b><span>Catat atau cetak bukti pendaftaran Anda.</span></li>
       <li><b>Konfirmasi panitia</b><span>Panitia menghubungi wali melalui WhatsApp.</span></li>
       <li><b>Tes &amp; wawancara</b><span>Ikuti tes baca Al-Qur'an dan wawancara sesuai jadwal.</span></li>
@@ -49,13 +49,19 @@
     <div>
       <h2>Syarat pendaftaran</h2>
       <ul class="plain">
-        <li>Lulusan SD/MI (untuk MTs) atau SMP/MTs (untuk MA)</li>
-        <li>Fotokopi akta kelahiran dan Kartu Keluarga</li>
-        <li>Pas foto 3x4 sebanyak 2 lembar</li>
-        <li>Fotokopi rapor terakhir</li>
-        <li>Sehat jasmani dan rohani</li>
+        <li>Lulusan SMP/MTs Sederajat (atau siswa aktif tingkat akhir)</li>
+        <li>Surat Keterangan Siswa Aktif / Ijazah / Surat Keterangan Lulus (SKL)</li>
+        <li>Scan / foto KTP Orang Tua atau Wali</li>
+        <li>SKTM dari Kelurahan atau DKM Masjid (jika mengajukan jalur beasiswa/tidak mampu)</li>
+        <li>Foto kondisi rumah (Tampak Depan, Tengah, dan Dapur)</li>
+        <li>Rekaman video bacaan Al-Qur'an calon santri</li>
+        <li>Fotokopi akta kelahiran, KK, dan pas foto 3x4 (dibawa saat daftar ulang)</li>
       </ul>
-      <p class="note">Berkas fisik dibawa saat daftar ulang. Tidak perlu diunggah di sini.</p>
+      <p class="note">Unduh template surat keterangan di bawah ini jika belum memiliki format dari instansi:</p>
+      <p class="cta" style="margin-top: .75rem; flex-wrap: wrap;">
+        <button type="button" class="btn sm ghost" id="dlSktm">📄 Template SKTM (DKM/Kelurahan)</button>
+        <button type="button" class="btn sm ghost" id="dlSuket">📄 Template Surat Ket. Sekolah</button>
+      </p>
     </div>
     <div>
       <h2>Jadwal</h2>
@@ -66,8 +72,14 @@
   <section id="daftar" class="wrap">
     <h2>Formulir pendaftaran</h2>
     <form id="form" novalidate autocomplete="off">
-      <ol class="progress" aria-hidden="true"><li class="on">Data santri</li><li>Orang tua</li><li>Sekolah asal</li></ol>
+      <ol class="progress" aria-hidden="true">
+        <li class="on">Data santri</li>
+        <li>Orang tua</li>
+        <li>Sekolah asal</li>
+        <li>Berkas &amp; Video</li>
+      </ol>
 
+      <!-- STEP 1 -->
       <fieldset class="step on">
         <legend>Data santri</legend>
         <label>Nama lengkap sesuai akta
@@ -78,7 +90,7 @@
           <label>Jenis kelamin
             <select name="jk" required><option value="">Pilih</option><option>Laki-laki</option><option>Perempuan</option></select></label>
           <label>Jenjang yang dituju
-            <select name="jenjang" required><option value="">Pilih</option><option>MTs</option><option>MA</option></select></label>
+            <select name="jenjang" required><option value="">Pilih</option><option>MA</option><option>MTs</option></select></label>
         </div>
         <div class="row">
           <label>Tempat lahir
@@ -90,6 +102,7 @@
           <textarea name="alamat" required rows="3" maxlength="250"></textarea></label>
       </fieldset>
 
+      <!-- STEP 2 -->
       <fieldset class="step">
         <legend>Orang tua / wali</legend>
         <label>Nama ayah
@@ -104,9 +117,10 @@
           <input name="email" type="email" maxlength="80" autocomplete="email"></label>
       </fieldset>
 
+      <!-- STEP 3 -->
       <fieldset class="step">
         <legend>Sekolah asal</legend>
-        <label>Nama sekolah asal
+        <label>Nama sekolah asal (SMP/MTs Sederajat)
           <input name="sekolah" required maxlength="80"></label>
         <div class="row">
           <label>Tahun lulus
@@ -116,7 +130,54 @@
         </div>
         <label>Catatan untuk panitia (opsional)
           <textarea name="catatan" rows="3" maxlength="300"></textarea></label>
-        <label class="check"><input type="checkbox" name="setuju" required> Data yang saya isi benar dan dapat dihubungi oleh panitia.</label>
+      </fieldset>
+
+      <!-- STEP 4: BERKAS & VIDEO -->
+      <fieldset class="step">
+        <legend>Unggah berkas &amp; video bacaan</legend>
+        <p class="note" style="margin-bottom: 1rem;">Format didukung: PDF, JPG, PNG (maks. 5 MB per dokumen/foto).</p>
+
+        <label>Scan KTP Orang Tua / Wali (Wajib)
+          <input type="file" name="file_ktp" accept="image/*,.pdf" required></label>
+
+        <label>Surat Keterangan Siswa Aktif / Ijazah / SKL (Wajib)
+          <input type="file" name="file_sekolah" accept="image/*,.pdf" required></label>
+
+        <label>SKTM dari Kelurahan atau DKM Masjid (Opsional / Jalur Beasiswa)
+          <input type="file" name="file_sktm" accept="image/*,.pdf"></label>
+
+        <div class="row">
+          <label>Foto Rumah - Tampak Depan (Wajib)
+            <input type="file" name="foto_depan" accept="image/*" required></label>
+          <label>Foto Rumah - Ruang Tengah (Wajib)
+            <input type="file" name="foto_tengah" accept="image/*" required></label>
+        </div>
+
+        <label>Foto Rumah - Dapur (Wajib)
+          <input type="file" name="foto_dapur" accept="image/*" required></label>
+
+        <label>Metode Pengiriman Video Rekaman Bacaan Al-Qur'an (Wajib)
+          <select name="metode_video" id="metodeVideo" required>
+            <option value="link">Tempel Link Google Drive (Disarankan)</option>
+            <option value="upload">Upload File Video Langsung (Maks. 25 MB)</option>
+          </select>
+        </label>
+
+        <div id="boxVideoLink">
+          <label>Link Google Drive Video Bacaan Al-Qur'an
+            <input type="url" name="video_link" id="videoLink" placeholder="https://drive.google.com/file/d/..." required>
+            <small class="note">Pastikan akses link diatur ke "Siapa saja yang memiliki link dapat melihat".</small>
+          </label>
+        </div>
+
+        <div id="boxVideoUpload" hidden>
+          <label>Upload Video Rekaman Bacaan Al-Qur'an
+            <input type="file" name="file_video" id="fileVideo" accept="video/*">
+            <small class="note">Format MP4/MOV/3GP, ukuran maksimal 25 MB.</small>
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" name="setuju" required> Data dan berkas yang saya unggah adalah benar serta dapat diverifikasi oleh panitia.</label>
       </fieldset>
 
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -141,7 +202,7 @@
     <h2>Cek status pendaftaran</h2>
     <form id="cek" class="inline" novalidate>
       <label>Nomor pendaftaran
-        <input name="no" placeholder="PSB-2026-0001" required maxlength="20"></label>
+        <input name="no" placeholder="PSB-2027-0001" required maxlength="20"></label>
       <button class="btn" type="submit">Cek status</button>
     </form>
     <p class="msg" id="hasil" role="status"></p>
