@@ -118,9 +118,65 @@ form.addEventListener("input", () => {
 });
 
 // Helper baca file menjadi Base64
-function readFileBase64(file) {
+// function readFileBase64(file) {
+//   return new Promise((resolve, reject) => {
+//     if (!file) return resolve(null);
+//     const reader = new FileReader();
+//     reader.onload = () => {
+//       const base64 = reader.result.split(",")[1];
+//       resolve({ name: file.name, type: file.type || "application/octet-stream", data: base64 });
+//     };
+//     reader.onerror = () => reject(new Error("Gagal membaca file: " + file.name));
+//     reader.readAsDataURL(file);
+//   });
+// }
+
+function compressImageFile(file, maxWidth = 1280, quality = 0.75) {
   return new Promise((resolve, reject) => {
-    if (!file) return resolve(null);
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        blob => {
+          if (!blob) return reject(new Error("Gagal mengompres gambar: " + file.name));
+          const reader = new FileReader();
+          reader.onload = () => {
+            const base64 = reader.result.split(",")[1];
+            const cleanName = file.name.replace(/\.[a-zA-Z0-9]+$/, ".jpg");
+            resolve({ name: cleanName, type: "image/jpeg", data: base64 });
+          };
+          reader.onerror = () => reject(new Error("Gagal membaca hasil kompresi: " + file.name));
+          reader.readAsDataURL(blob);
+        },
+        "image/jpeg",
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("File gambar tidak dapat diproses: " + file.name));
+    };
+    img.src = url;
+  });
+}
+
+async function readFileBase64(file) {
+  if (!file) return null;
+  if (file.type && file.type.startsWith("image/")) {
+    return compressImageFile(file, 1280, 0.75);
+  }
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const base64 = reader.result.split(",")[1];
