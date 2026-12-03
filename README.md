@@ -10,8 +10,8 @@ Situs statis (HTML, CSS, JS tanpa framework, tanpa font/pustaka luar). Data pend
    - Jalankan sebagai: **Saya**
    - Yang memiliki akses: **Siapa saja**
 5. Izinkan akses saat diminta, lalu salin **URL Web App** (berakhiran `/exec`).
-id penerapan : AKfycbzGUPC85uitNknSG8zmw7PsC95eCNxxCPdhkkLqAxMRob0fDV3bwzEgd-DVR5rdYoD47g
-https://script.google.com/macros/s/AKfycbzGUPC85uitNknSG8zmw7PsC95eCNxxCPdhkkLqAxMRob0fDV3bwzEgd-DVR5rdYoD47g/exec
+id penerapan : AKfycbx-wz1YfEWU2XxMGhETkPktWnZ-W1Op2qe38rM6ezCHQhVk9D59B5twkG5UL8dx7aE
+https://script.google.com/macros/s/AKfycbx-wz1YfEWU2XxMGhETkPktWnZ-W1Op2qe38rM6ezCHQhVk9D59B5twkG5UL8dx7aE/exec
 6. Buka `app.js`, isi `CONFIG.API_URL` dengan URL tersebut. Sesuaikan juga `WA_PANITIA`, `TAHUN_AJARAN`, dan `JADWAL`.
 
 Sheet "Pendaftar" dibuat otomatis saat pendaftar pertama masuk. Panitia mengubah kolom **Status** langsung di Sheets (misalnya: Terverifikasi, Lulus, Tidak lulus). Pendaftar melihat perubahan itu lewat "Cek status".

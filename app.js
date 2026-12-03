@@ -1,7 +1,7 @@
 /* ===== PENGATURAN: ubah di sini saja ===== */
 const CONFIG = {
   // Tempel URL Web App dari Google Apps Script (lihat README.md)
-  API_URL: "https://script.google.com/macros/s/AKfycbzGUPC85uitNknSG8zmw7PsC95eCNxxCPdhkkLqAxMRob0fDV3bwzEgd-DVR5rdYoD47g/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbx-wz1YfEWU2XxMGhETkPktWnZ-W1Op2qe38rM6ezCHQhVk9D59B5twkG5UL8dx7aE/exec",
   TAHUN_AJARAN: "2027/2028",
   WA_PANITIA: "625691228095", // format 62..., tanpa + atau spasi
   JADWAL: [
