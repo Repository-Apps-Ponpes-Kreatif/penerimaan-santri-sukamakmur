@@ -379,6 +379,70 @@ label.check input {
   color: var(--ok)
 }
 
+.hasil {
+  margin-top: 16px
+}
+
+.kartu {
+  border: 2px solid var(--line);
+  border-left-width: 8px;
+  border-radius: 10px;
+  padding: 16px 18px;
+  background: #fff
+}
+
+.kartu h3 {
+  margin: 0 0 4px;
+  font: 700 20px var(--serif)
+}
+
+.kartu .sub {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #46606a
+}
+
+.kartu p {
+  margin: 0
+}
+
+.kartu.diterima {
+  border-color: var(--ok);
+  background: #f2faf5
+}
+
+.kartu.diterima h3 {
+  color: var(--ok)
+}
+
+.kartu.ditolak {
+  border-color: var(--err);
+  background: #fdf3f2
+}
+
+.kartu.ditolak h3 {
+  color: var(--err)
+}
+
+.kartu.revisi {
+  border-color: var(--gold);
+  background: #fdf9ef
+}
+
+.kartu.revisi h3 {
+  color: #7a5a14
+}
+
+.kartu.menunggu {
+  border-color: var(--teal);
+  background: var(--mist)
+}
+
+.kartu.menunggu h3 {
+  color: var(--deep)
+}
+
 .inline {
   display: grid;
   gap: 10px;

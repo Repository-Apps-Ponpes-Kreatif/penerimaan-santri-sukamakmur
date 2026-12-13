@@ -262,18 +262,40 @@ $("#cetak").onclick = () => {
 $("#baru").onclick = () => { form.reset(); metodeVideo.dispatchEvent(new Event("change")); form.hidden = false; $("#sukses").hidden = true; setBerkas(""); show(0); };
 
 // Cek status
+const STATUS_INFO = [
+  { uji: s => /TIDAK DITERIMA|TIDAK LULUS|DITOLAK/.test(s), cls: "ditolak", judul: "SANTRI TIDAK DITERIMA",
+    pesan: "Mohon maaf, berdasarkan hasil seleksi penerimaan santri baru, Anda belum dapat diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Terima kasih atas minat dan kepercayaan Anda untuk mendaftar." },
+  { uji: s => /REVISI/.test(s), cls: "revisi", judul: "PERLU REVISI",
+    pesan: "Data atau berkas pendaftaran Anda masih memerlukan perbaikan atau konfirmasi. Silakan menghubungi admin untuk mendapatkan informasi lebih lanjut dan melakukan perbaikan data sesuai arahan panitia." },
+  { uji: s => /DITERIMA|LULUS/.test(s), cls: "diterima", judul: "SANTRI DITERIMA",
+    pesan: "Selamat! Anda dinyatakan diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Silakan melakukan daftar ulang secara langsung di lokasi pesantren dengan membawa seluruh berkas persyaratan yang telah ditentukan." },
+  { uji: () => true, cls: "menunggu", judul: "MENUNGGU PERSETUJUAN",
+    pesan: "Terima kasih telah melakukan pendaftaran. Saat ini data dan berkas pendaftaran Anda sedang dalam proses pemeriksaan oleh panitia. Silakan menunggu informasi hasil seleksi selanjutnya." }
+];
+
+function kartuStatus(no, nama, jenjang, status) {
+  const s = String(status || "").toUpperCase();
+  const info = STATUS_INFO.find(x => x.uji(s));
+  return `<div class="kartu ${info.cls}">
+    <h3>${info.judul}</h3>
+    <p class="sub">${esc(nama || "-")} (${esc(jenjang || "-")}) &middot; Nomor: ${esc(no)}</p>
+    <p>${info.pesan}</p>
+    ${info.cls === "revisi" ? `<p style="margin-top:8px"><a href="https://wa.me/${CONFIG.WA_PANITIA}" target="_blank" rel="noopener">Hubungi admin via WhatsApp</a></p>` : ""}
+  </div>`;
+}
+
 $("#cek").addEventListener("submit", async e => {
   e.preventDefault();
   const out = $("#hasil"), no = e.target.no.value.trim().toUpperCase();
-  out.className = "msg"; out.textContent = "";
+  out.className = "msg"; out.innerHTML = "";
   if (!no) { out.textContent = "Masukkan nomor pendaftaran."; return; }
   out.textContent = "Mencari…";
   try {
     const r = await api({}, "?no=" + encodeURIComponent(no));
     if (!r.ok) throw new Error(r.error || "Nomor tidak ditemukan.");
-    out.className = "msg good";
-    out.textContent = `${r.nama} (${r.jenjang}): ${r.status}`;
-  } catch (err) { out.textContent = err.message || "Koneksi bermasalah."; }
+    out.className = "hasil";
+    out.innerHTML = kartuStatus(no, r.nama, r.jenjang, r.status);
+  } catch (err) { out.className = "msg"; out.textContent = err.message || "Koneksi bermasalah."; }
 });
 
 // ===== GENERATOR TEMPLATE SURAT (.DOC) =====

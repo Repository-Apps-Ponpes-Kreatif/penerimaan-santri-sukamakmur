@@ -163,7 +163,7 @@ function doPost(e) {
       "Catatan": clean_(d.catatan, 300),
       // Video via link langsung disimpan sekarang; via upload diisi menyusul oleh upload_()
       "Video Bacaan": d.metode_video === "link" ? clean_(d.video_link, 300) : "",
-      "Status": "Menunggu verifikasi"
+      "Status": "Menunggu Persetujuan (Terima kasih telah melakukan pendaftaran. Saat ini data dan berkas pendaftaran Anda sedang dalam proses pemeriksaan oleh panitia. Silakan menunggu informasi hasil seleksi selanjutnya.)"
     };
     sh.appendRow(headers.map(h => (values[h] !== undefined ? values[h] : "")));
     return json_({ ok: true, no: no });
