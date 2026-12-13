@@ -1,7 +1,7 @@
 /**
- * Backend PPDB Pesantren Kreatif Sukamakmur
- * Google Sheets + upload berkas ke Google Drive (video disimpan sebagai Blob)
- * v5
+ * Backend PPDB: Google Apps Script yang terikat ke Google Sheets.
+ * Data pendaftaran disimpan cepat ke Sheets; berkas diunggah menyusul ke Google Drive.
+ * Cara pasang ada di README.md.
  */
 const SHEET_ID = "1vfKvba-6XGfBKoRIdrIOvNj-z4QNhUmkr-zshMBWgnI";
 const DRIVE_FOLDER_ID = "1q65mc2Pnm4C2VDL3YSVe4MuA81ehWtpN";
@@ -9,33 +9,26 @@ const DRIVE_FOLDER_NAME = "Berkas PPDB Sukamakmur 2027-2028";
 const DEBUG = false;
 const SHEET = "Pendaftar_2027";
 const PREFIX = "PSB-2027-";
-
-
-// Berkas berisi KTP, SKTM, dan foto rumah: default PRIVAT (hanya akun pemilik/panitia yang dibagikan folder).
-// Ubah ke true hanya jika semua panitia perlu membuka tautan tanpa dibagikan akses.
-const SHARE_LINK = false;
-
-const MAX_FILE_MB = 5;        // dokumen dan foto
-const MAX_VIDEO_MB = 25;      // video (ukuran asli, sebelum base64)
 const PENGHASILAN = ["Kurang dari Rp1.000.000", "Rp1.000.000 - Rp2.000.000", "Rp2.000.000 - Rp5.000.000", "Rp5.000.000 - Rp10.000.000", "Lebih dari Rp10.000.000"];
 
-const DOC_TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "application/pdf": ".pdf" };
-const VIDEO_TYPES = { "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm", "video/3gpp": ".3gp", "video/x-matroska": ".mkv" };
+// Nama kolom berkas per field formulir
+const FIELDS = {
+  file_ktp: "KTP Ortu",
+  file_sekolah: "Sekolah/SKL",
+  file_sktm: "SKTM",
+  foto_depan: "Rumah Depan",
+  foto_tengah: "Rumah Tengah",
+  foto_dapur: "Rumah Dapur",
+  file_video: "Video Bacaan"
+};
 
-const HEAD = [
-  "No Pendaftaran", "Waktu", "Nama", "NIK", "Jenis Kelamin", "Jenjang",
-  "Tempat Lahir", "Tanggal Lahir", "Alamat", "Ayah", "Ibu", "Pekerjaan Ortu", "Penghasilan Ortu",
-  "WhatsApp", "Email", "Sekolah Asal", "Tahun Lulus", "Hafalan (Juz)", "Catatan",
-  "Folder Drive", "Scan KTP Ortu", "Surat Ket. Sekolah/SKL", "SKTM",
-  "Foto Rumah (Depan)", "Foto Rumah (Tengah)", "Foto Rumah (Dapur)",
-  "Video Bacaan Al-Qur'an", "Status"
-];
-const COL_FOLDER = HEAD.indexOf("Folder Drive") + 1;   // 8 kolom berkas berurutan sampai Video
-const COL_STATUS = HEAD.length;
+const HEAD = ["No Pendaftaran", "Waktu", "Nama", "NIK", "Jenis Kelamin", "Jenjang", "Tempat Lahir", "Tanggal Lahir",
+  "Alamat", "Ayah", "Ibu", "Pekerjaan Ortu", "Penghasilan Ortu", "WhatsApp", "Email", "Sekolah Asal", "Tahun Lulus", "Hafalan (Juz)", "Catatan",
+  "Folder Berkas", ...Object.keys(FIELDS).map(k => FIELDS[k]), "Status"];
 
 function sheet_() {
   const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error("Script belum terhubung ke Google Sheets.");
+  if (!ss) throw new Error("Script belum terhubung ke Google Sheets. Isi SHEET_ID atau buat script dari menu Ekstensi > Apps Script di dalam Sheets.");
   let sh = ss.getSheetByName(SHEET);
   if (!sh) {
     sh = ss.insertSheet(SHEET);
@@ -43,138 +36,168 @@ function sheet_() {
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight("bold").setBackground("#0e5a68").setFontColor("#fff");
     sh.getRange("D:D").setNumberFormat("@");   // NIK sebagai teks
-    sh.getRange("N:N").setNumberFormat("@");   // WhatsApp sebagai teks
+    sh.getRange("N:N").setNumberFormat("@");   // WA sebagai teks
   }
   return sh;
 }
 
+// Pastikan sheet lama (tanpa kolom berkas) ikut mendapat header baru di ujungnya
+function ensureHeaders_(sh) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const missing = HEAD.filter(h => headers.indexOf(h) < 0);
+  if (missing.length) {
+    sh.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]);
+    sh.getRange(1, 1, 1, headers.length + missing.length).setFontWeight("bold").setBackground("#0e5a68").setFontColor("#fff");
+  }
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+}
+
 function getRootFolder_() {
   if (DRIVE_FOLDER_ID) return DriveApp.getFolderById(DRIVE_FOLDER_ID);
-  const it = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);
-}
-
-function share_(item) {
-  if (SHARE_LINK) item.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-}
-
-// Decode base64 -> Blob (aman: whitelist tipe, batas ukuran, awalan data: dibuang)
-function toBlob_(f, allowed, maxMb, prefix, label) {
-  const raw = String(f.data).replace(/^data:[^;]+;base64,/, "");
-  const bytes = Utilities.base64Decode(raw);
-  if (bytes.length > maxMb * 1024 * 1024) throw new Error(label + " melebihi " + maxMb + " MB.");
-  const mime = String(f.type || "").toLowerCase();
-  if (!allowed[mime]) throw new Error("Format " + label + " tidak didukung.");
-  return Utilities.newBlob(bytes, mime, prefix + allowed[mime]);
-}
-
-function saveFile_(folder, f, prefix, label) {
-  if (!f || !f.data) return "";
-  const file = folder.createFile(toBlob_(f, DOC_TYPES, MAX_FILE_MB, prefix, label));
-  share_(file);
-  return file.getUrl();
-}
-
-// Video disimpan sebagai Blob bertipe video/* dan ekstensi sesuai MIME
-function saveVideoBlob_(folder, f, prefix) {
-  if (!f || !f.data) return "";
-  const blob = toBlob_(f, VIDEO_TYPES, MAX_VIDEO_MB, prefix, "video");
-  const file = folder.createFile(blob);
-  share_(file);
-  return file.getUrl();
+  const folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
+  if (folders.hasNext()) return folders.next();
+  return DriveApp.createFolder(DRIVE_FOLDER_NAME);
 }
 
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const clean_ = (v, n) => {
   let s = String(v == null ? "" : v).trim().slice(0, n || 200);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;   // cegah formula injection
+  return /^[=+\-@]/.test(s) ? "'" + s : s;  // cegah formula injection
 };
 
-function doPost(e) {
-  let sh, row, no, folder;
-  const d = (() => { try { return JSON.parse(e.postData.contents); } catch (x) { return null; } })();
-  if (!d) return json_({ ok: false, error: "Data tidak terbaca." });
-  if (d.website) return json_({ ok: true, no: "-" });   // honeypot
+/**
+ * Unggah satu berkas milik pendaftar ke Drive, lalu tulis link-nya di baris sheet.
+ * Payload: { action:"upload", no, field, name, type, data (base64) }
+ */
+function upload_(d) {
+  const no = String(d.no || "").trim().toUpperCase();
+  const label = FIELDS[d.field];
+  if (!no || no.indexOf(PREFIX) !== 0) return json_({ ok: false, error: "Nomor pendaftaran tidak valid." });
+  if (!label) return json_({ ok: false, error: "Jenis berkas tidak dikenal." });
+  const data = String(d.data || "");
+  if (!data) return json_({ ok: false, error: "Berkas kosong." });
+  if (data.length > 35 * 1024 * 1024) return json_({ ok: false, error: "Berkas terlalu besar (maksimal ±25 MB)." });
 
-  if (!/^\d{16}$/.test(d.nik || "")) return json_({ ok: false, error: "NIK tidak valid." });
-  if (!d.nama || !d.wa) return json_({ ok: false, error: "Data wajib belum lengkap." });
-  if (d.jk !== "Laki-laki") return json_({ ok: false, error: "Pendaftaran hanya untuk santri laki-laki." });
-  if (d.jenjang !== "MA") return json_({ ok: false, error: "Jenjang yang dibuka hanya MA." });
-  if (PENGHASILAN.indexOf(d.penghasilan) < 0) return json_({ ok: false, error: "Pilih penghasilan orang tua." });
+  const sh = sheet_();
+  const headers = ensureHeaders_(sh);
+  const rows = sh.getDataRange().getValues();
+  const cNo = headers.indexOf("No Pendaftaran"), cNama = headers.indexOf("Nama"), cFolder = headers.indexOf("Folder Berkas"), cTarget = headers.indexOf(label);
+  if (cTarget < 0) return json_({ ok: false, error: "Kolom berkas belum siap di sheet." });
 
-  // TAHAP 1 (dikunci, cepat): cek NIK ganda, buat nomor, simpan data teks, buat folder
+  let row = -1, nama = "";
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][cNo]).toUpperCase() === no) { row = i + 1; nama = String(rows[i][cNama] || ""); break; }
+  }
+  if (row < 0) return json_({ ok: false, error: "Nomor pendaftaran tidak ditemukan." });
+  if (rows[row - 1][cTarget]) return json_({ ok: true, url: rows[row - 1][cTarget] }); // sudah pernah terunggah
+
+  // Folder khusus per pendaftar
+  const root = getRootFolder_();
+  const safeNama = nama.replace(/[^a-zA-Z0-9\s]/g, "").trim().slice(0, 40);
+  const folderName = no + (safeNama ? " - " + safeNama : "");
+  const it = root.getFoldersByName(folderName);
+  const folder = it.hasNext() ? it.next() : root.createFolder(folderName);
+
+  // Nama berkas deterministik agar percobaan ulang tidak menggandakan file
+  const extMatch = String(d.name || "").match(/\.([a-zA-Z0-9]+)$/);
+  const fileName = no + "_" + label.replace(/[^a-zA-Z0-9]+/g, "_") + (extMatch ? "." + extMatch[1].toLowerCase() : "");
+  const existing = folder.getFilesByName(fileName);
+  let file;
+  if (existing.hasNext()) {
+    file = existing.next();
+  } else {
+    const blob = Utilities.newBlob(Utilities.base64Decode(data), String(d.type || "application/octet-stream"), fileName);
+    file = folder.createFile(blob);
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  }
+
+  // Kunci singkat hanya saat menulis ke sheet
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(30000);
-    sh = sheet_();
+    lock.waitLock(20000);
+    if (cFolder >= 0 && !sh.getRange(row, cFolder + 1).getValue()) sh.getRange(row, cFolder + 1).setValue(folder.getUrl());
+    sh.getRange(row, cTarget + 1).setValue(file.getUrl());
+  } finally {
+    lock.releaseLock();
+  }
+  return json_({ ok: true, url: file.getUrl() });
+}
+
+function doPost(e) {
+  let d;
+  try { d = JSON.parse(e.postData.contents); }
+  catch (err) { return json_({ ok: false, error: "Format data tidak valid." }); }
+
+  // Jalur cepat: data pendaftaran dulu; berkas menyusul lewat aksi upload
+  if (d.action === "upload") {
+    try { return upload_(d); }
+    catch (err) { return json_({ ok: false, error: "Gagal mengunggah berkas." + (DEBUG ? " [" + err.message + "]" : "") }); }
+  }
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    if (d.website) return json_({ ok: true, no: "-" });                  // honeypot anti-bot
+    if (!/^\d{16}$/.test(d.nik || "")) return json_({ ok: false, error: "NIK tidak valid." });
+    if (!d.nama || !d.wa) return json_({ ok: false, error: "Data wajib belum lengkap." });
+    if (d.jk !== "Laki-laki") return json_({ ok: false, error: "Pendaftaran hanya untuk santri laki-laki." });
+    if (d.jenjang !== "MA") return json_({ ok: false, error: "Jenjang yang dibuka hanya MA." });
+    if (PENGHASILAN.indexOf(d.penghasilan) < 0) return json_({ ok: false, error: "Pilih penghasilan orang tua." });
+
+    const sh = sheet_();
     const last = sh.getLastRow();
     if (last > 1) {
       const niks = sh.getRange(2, 4, last - 1, 1).getValues().flat().map(String);
       if (niks.includes(d.nik)) return json_({ ok: false, error: "NIK ini sudah terdaftar. Gunakan menu Cek status." });
     }
-    no = PREFIX + String(last).padStart(4, "0");
-    const safeNama = String(d.nama).replace(/[^a-zA-Z0-9\s]/g, "").trim().slice(0, 40) || "Santri";
-    folder = getRootFolder_().createFolder(no + " - " + safeNama);
-    share_(folder);
-
-    const link = String(d.video_link || "").trim();
-    const videoLink = /^https?:\/\//i.test(link) ? link.slice(0, 300) : "";
-
-    sh.appendRow([
-      no, new Date(), clean_(d.nama, 80), String(d.nik), d.jk, d.jenjang,
-      clean_(d.tempat_lahir, 40), clean_(d.tgl_lahir, 10), clean_(d.alamat, 250),
-      clean_(d.ayah, 80), clean_(d.ibu, 80), clean_(d.pekerjaan, 60), d.penghasilan,
-      String(d.wa).replace(/\D/g, "").slice(0, 16), clean_(d.email, 80),
-      clean_(d.sekolah, 80), clean_(d.lulus, 4), clean_(d.juz, 2), clean_(d.catatan, 300),
-      folder.getUrl(), "", "", "", "", "", "", (d.metode_video === "upload" ? "" : videoLink),
-      "Mengunggah berkas"
-    ]);
-    row = sh.getLastRow();
+    const no = PREFIX + String(last).padStart(4, "0");   // baris 2 -> 0001
+    const headers = ensureHeaders_(sh);
+    const values = {
+      "No Pendaftaran": no, "Waktu": new Date(), "Nama": clean_(d.nama, 80), "NIK": String(d.nik),
+      "Jenis Kelamin": clean_(d.jk, 12), "Jenjang": clean_(d.jenjang, 5), "Tempat Lahir": clean_(d.tempat_lahir, 40),
+      "Tanggal Lahir": clean_(d.tgl_lahir, 10), "Alamat": clean_(d.alamat, 250), "Ayah": clean_(d.ayah, 80),
+      "Ibu": clean_(d.ibu, 80), "Pekerjaan Ortu": clean_(d.pekerjaan, 60), "Penghasilan Ortu": d.penghasilan,
+      "WhatsApp": String(d.wa).replace(/\D/g, "").slice(0, 16), "Email": clean_(d.email, 80),
+      "Sekolah Asal": clean_(d.sekolah, 80), "Tahun Lulus": clean_(d.lulus, 4), "Hafalan (Juz)": clean_(d.juz, 2),
+      "Catatan": clean_(d.catatan, 300),
+      // Video via link langsung disimpan sekarang; via upload diisi menyusul oleh upload_()
+      "Video Bacaan": d.metode_video === "link" ? clean_(d.video_link, 300) : "",
+      "Status": "Menunggu verifikasi"
+    };
+    sh.appendRow(headers.map(h => (values[h] !== undefined ? values[h] : "")));
+    return json_({ ok: true, no: no });
   } catch (err) {
     return json_({ ok: false, error: "Server sibuk, coba lagi." + (DEBUG ? " [" + err.message + "]" : "") });
   } finally {
     lock.releaseLock();
   }
-
-  // TAHAP 2 (tanpa kunci): unggah berkas yang berat, pendaftar lain tidak tertahan
-  try {
-    const f = d.files || {};
-    const urls = [
-      folder.getUrl(),
-      saveFile_(folder, f.file_ktp,     no + "_KTP_Ortu",          "scan KTP"),
-      saveFile_(folder, f.file_sekolah, no + "_Surat_Sekolah_SKL", "surat sekolah"),
-      saveFile_(folder, f.file_sktm,    no + "_SKTM",              "SKTM"),
-      saveFile_(folder, f.foto_depan,   no + "_Rumah_Depan",       "foto rumah"),
-      saveFile_(folder, f.foto_tengah,  no + "_Rumah_Tengah",      "foto rumah"),
-      saveFile_(folder, f.foto_dapur,   no + "_Rumah_Dapur",       "foto rumah"),
-      d.metode_video === "upload" ? saveVideoBlob_(folder, f.file_video, no + "_Video_Bacaan")
-                                  : sh.getRange(row, COL_STATUS - 1).getValue()
-    ];
-    sh.getRange(row, COL_FOLDER, 1, urls.length).setValues([urls]);
-    sh.getRange(row, COL_STATUS).setValue("Menunggu verifikasi");
-    return json_({ ok: true, no: no });
-  } catch (err) {
-    sh.getRange(row, COL_STATUS).setValue("Berkas gagal diunggah: " + String(err.message).slice(0, 100));
-    return json_({ ok: false, error: "Data tersimpan dengan nomor " + no + ", tetapi berkas gagal diunggah. Hubungi panitia." + (DEBUG ? " [" + err.message + "]" : "") });
-  }
 }
 
+// Cek status: hanya mengembalikan nama, jenjang, dan status (bukan data sensitif)
 function lookup_(e) {
+  // Diagnostik: buka URL/exec?cek=1 untuk memastikan versi aktif dan koneksi ke Sheets
   if (e.parameter && e.parameter.cek) {
-    const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
-    return json_({ versi: "v5", sheets_terhubung: !!ss, nama_sheets: ss ? ss.getName() : null });
+    try {
+      const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+      return json_({ versi: "v5-drive", sheets_terhubung: !!ss, nama_sheets: ss ? ss.getName() : null });
+    } catch (err) { return json_({ versi: "v5-drive", sheets_terhubung: false, error: String(err.message) }); }
   }
   const no = String((e.parameter && e.parameter.no) || "").trim().toUpperCase();
   if (!no) return json_({ ok: false, error: "Nomor kosong." });
-  const rows = sheet_().getDataRange().getValues();
+  const sh = sheet_();
+  const rows = sh.getDataRange().getValues();
+  const headers = rows[0].map(String);
+  const cNo = headers.indexOf("No Pendaftaran"), cNama = headers.indexOf("Nama"),
+    cJenjang = headers.indexOf("Jenjang"), cStatus = headers.indexOf("Status");
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).toUpperCase() === no)
-      return json_({ ok: true, nama: rows[i][2], jenjang: rows[i][5], status: rows[i][COL_STATUS - 1] });
+    if (String(rows[i][cNo]).toUpperCase() === no)
+      return json_({ ok: true, nama: rows[i][cNama], jenjang: rows[i][cJenjang], status: rows[i][cStatus] });
   }
   return json_({ ok: false, error: "Nomor pendaftaran tidak ditemukan." });
 }
 
-// Pembungkus: error di dalam skrip dikembalikan sebagai JSON (bukan halaman error tanpa CORS)
+// Pembungkus: error di dalam skrip dikembalikan sebagai JSON (bukan halaman error HTML tanpa CORS)
 function doGet(e) {
   try { return lookup_(e); }
   catch (err) { return json_({ ok: false, error: "Gagal membaca data." + (DEBUG ? " [" + err.message + "]" : "") }); }

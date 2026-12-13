@@ -32,4 +32,5 @@ Setiap kali `Code.gs` diubah, pilih **Deploy > Kelola deployment > Edit > Versi 
 - Apps Script punya kuota harian (akun Google gratis kira-kira 20.000 pemanggilan/hari). Cukup untuk pendaftaran pesantren, tapi jangan dibagikan sebagai tautan ke ribuan orang sekaligus dalam waktu singkat.
 - Data pribadi anak (NIK, alamat) tersimpan di Google Sheets Anda. Batasi siapa yang bisa membuka Sheets, dan hanya bagikan ke panitia yang perlu.
 - Cek status hanya menampilkan nama, jenjang, dan status. Nomor pendaftaran berurutan, jadi nama pendaftar bisa ditebak orang lain. Bila ini mengganggu, minta pendaftar memasukkan nomor + 4 digit terakhir NIK (bisa saya tambahkan).
-- Unggah berkas (foto, KK) sengaja tidak disertakan agar ringan. Bisa ditambahkan ke Google Drive bila diperlukan.
+- Berkas pendukung (KTP ortu, sekolah/SKL, SKTM, foto rumah, video) diunggah ke Google Drive. Data formulir dikirim lebih dulu dan nomor pendaftaran langsung terbit; berkas menyusul di latar belakang dan dicoba ulang otomatis bila gagal. Batas: 5 MB per dokumen/foto, 25 MB untuk video (video juga bisa berupa link Drive).
+- Folder Drive dibuat otomatis ("Berkas PPDB Sukamakmur"); isi `DRIVE_FOLDER_ID` di `Code.gs` bila ingin memakai folder lain.
