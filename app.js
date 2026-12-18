@@ -7,12 +7,15 @@ const CONFIG = {
   // Pengumuman: [
   //   ["Pendaftaran PPDB tahun ajaran 2027-2028", "Dibuka pada Januari 2027"]
   // ]
-
   JADWAL: [
-    ["Gelombang 1", "1 Jan – 28 Feb 2027"],
-    ["Gelombang 2", "1 Mar – 30 Apr 2027"],
-    ["Tes & wawancara", "Mei 2027"],
-    ["Pengumuman", "Juni 2027"]
+    ["Pendaftaran dibuka", "1 Januari 2027"],
+    ["Pendaftaran ditutup", "Menyusul"],
+    ["Tes & wawancara", "Menyusul"],
+    ["Pengumuman", "Menyusul"]
+    // ["Pendaftaran", "1 Januari 2027"],
+    // ["Gelombang 2", "1 Mar – 30 Apr 2027"],
+    // ["Tes & wawancara", "Mei 2027"],
+    // ["Pengumuman", "Juni 2027"]
   ]
 };
 /* ======================================== */
