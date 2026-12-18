@@ -30,7 +30,18 @@ $("#tahunAjaran").textContent = "Penerimaan Santri Baru " + CONFIG.TAHUN_AJARAN;
 $("#waLink").href = "https://wa.me/" + CONFIG.WA_PANITIA;
 $("#jadwal").innerHTML = CONFIG.JADWAL.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
 
-function show(i) {
+// function show(i) {
+//   cur = i;
+//   steps.forEach((s, n) => s.classList.toggle("on", n === i));
+//   bars.forEach((b, n) => b.classList.toggle("on", n <= i));
+//   prev.hidden = i === 0;
+//   next.hidden = i === steps.length - 1;
+//   kirim.hidden = i !== steps.length - 1;
+//   msg.textContent = "";
+//   form.scrollIntoView({ block: "start" });
+// }
+
+function show(i, scroll = true) {
   cur = i;
   steps.forEach((s, n) => s.classList.toggle("on", n === i));
   bars.forEach((b, n) => b.classList.toggle("on", n <= i));
@@ -38,7 +49,7 @@ function show(i) {
   next.hidden = i === steps.length - 1;
   kirim.hidden = i !== steps.length - 1;
   msg.textContent = "";
-  form.scrollIntoView({ block: "start" });
+  if (scroll) form.scrollIntoView({ block: "start" });
 }
 
 // Toggle input video: link Google Drive atau upload file
@@ -403,7 +414,20 @@ $("#dlSuket").onclick = () => {
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-show(0);
+if ("IntersectionObserver" in window) {
+  document.documentElement.classList.add("js");
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { threshold: 0.05 });
+  document.querySelectorAll(".hero > *, .wrap > h2, .steps li, .two > div, #daftar form, #status form")
+    .forEach((el, i) => {
+      el.classList.add("rv");
+      if (el.matches(".steps li")) el.style.transitionDelay = ([...el.parentNode.children].indexOf(el) * 90) + "ms";
+      io.observe(el);
+    });
+}
+
+show(0, false);
 
 // Coba lagi antrean berkas yang tertinggal dari kunjungan sebelumnya
 window.addEventListener("online", processQueue);

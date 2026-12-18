@@ -544,3 +544,22 @@ footer a {
     display: none
   }
 }
+/* new */
+.js .rv {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .55s ease, transform .55s ease
+}
+
+.js .rv.in {
+  opacity: 1;
+  transform: none
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .js .rv {
+    opacity: 1;
+    transform: none;
+    transition: none
+  }
+}
