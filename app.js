@@ -4,8 +4,15 @@ const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbx-wz1YfEWU2XxMGhETkPktWnZ-W1Op2qe38rM6ezCHQhVk9D59B5twkG5UL8dx7aE/exec",
   TAHUN_AJARAN: "2027/2028",
   WA_PANITIA: "6285691228095", // format 62..., tanpa + atau spasi
-  Pengumuman: [
-    ["Pendaftaran PPDB tahun ajaran 2027-2028", "Dibuka pada Januari 2027"]
+  // Pengumuman: [
+  //   ["Pendaftaran PPDB tahun ajaran 2027-2028", "Dibuka pada Januari 2027"]
+  // ]
+
+  JADWAL: [
+    ["Gelombang 1", "1 Jan – 28 Feb 2027"],
+    ["Gelombang 2", "1 Mar – 30 Apr 2027"],
+    ["Tes & wawancara", "Mei 2027"],
+    ["Pengumuman", "Juni 2027"]
   ]
 };
 /* ======================================== */
@@ -18,7 +25,7 @@ let cur = 0, last = null;
 // Isi konten dari CONFIG
 $("#tahunAjaran").textContent = "Penerimaan Santri Baru " + CONFIG.TAHUN_AJARAN;
 $("#waLink").href = "https://wa.me/" + CONFIG.WA_PANITIA;
-$("#PENGUMUMAN").innerHTML = CONFIG.PENGUMUMAN.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+$("#jadwal").innerHTML = CONFIG.JADWAL.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
 
 function show(i) {
   cur = i;
@@ -87,13 +94,13 @@ try {
     if (el && el.type !== "checkbox" && el.type !== "file" && v && !["jk", "jenjang"].includes(k)) el.value = v;
   }
   metodeVideo.dispatchEvent(new Event("change"));
-} catch (e) {}
+} catch (e) { }
 form.addEventListener("input", () => {
   try {
     const d = {};
     new FormData(form).forEach((v, k) => { if (!(v instanceof File) && !["setuju", "website"].includes(k)) d[k] = v; });
     localStorage.setItem(KEY, JSON.stringify(d));
-  } catch (e) {}
+  } catch (e) { }
 });
 
 async function api(opts, qs = "") {
@@ -260,14 +267,22 @@ $("#baru").onclick = () => { form.reset(); metodeVideo.dispatchEvent(new Event("
 
 // Cek status
 const STATUS_INFO = [
-  { uji: s => /TIDAK DITERIMA|TIDAK LULUS|DITOLAK/.test(s), cls: "ditolak", judul: "SANTRI TIDAK DITERIMA",
-    pesan: "Mohon maaf, berdasarkan hasil seleksi penerimaan santri baru, Anda belum dapat diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Terima kasih atas minat dan kepercayaan Anda untuk mendaftar." },
-  { uji: s => /REVISI/.test(s), cls: "revisi", judul: "PERLU REVISI",
-    pesan: "Data atau berkas pendaftaran Anda masih memerlukan perbaikan atau konfirmasi. Silakan menghubungi admin untuk mendapatkan informasi lebih lanjut dan melakukan perbaikan data sesuai arahan panitia." },
-  { uji: s => /DITERIMA|LULUS/.test(s), cls: "diterima", judul: "SANTRI DITERIMA",
-    pesan: "Selamat! Anda dinyatakan diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Silakan melakukan daftar ulang secara langsung di lokasi pesantren dengan membawa seluruh berkas persyaratan yang telah ditentukan." },
-  { uji: () => true, cls: "menunggu", judul: "MENUNGGU PERSETUJUAN",
-    pesan: "Terima kasih telah melakukan pendaftaran. Saat ini data dan berkas pendaftaran Anda sedang dalam proses pemeriksaan oleh panitia. Silakan menunggu informasi hasil seleksi selanjutnya." }
+  {
+    uji: s => /TIDAK DITERIMA|TIDAK LULUS|DITOLAK/.test(s), cls: "ditolak", judul: "SANTRI TIDAK DITERIMA",
+    pesan: "Mohon maaf, berdasarkan hasil seleksi penerimaan santri baru, Anda belum dapat diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Terima kasih atas minat dan kepercayaan Anda untuk mendaftar."
+  },
+  {
+    uji: s => /REVISI/.test(s), cls: "revisi", judul: "PERLU REVISI",
+    pesan: "Data atau berkas pendaftaran Anda masih memerlukan perbaikan atau konfirmasi. Silakan menghubungi admin untuk mendapatkan informasi lebih lanjut dan melakukan perbaikan data sesuai arahan panitia."
+  },
+  {
+    uji: s => /DITERIMA|LULUS/.test(s), cls: "diterima", judul: "SANTRI DITERIMA",
+    pesan: "Selamat! Anda dinyatakan diterima sebagai santri Pondok Pesantren Kreatif Sukamakmur. Silakan melakukan daftar ulang secara langsung di lokasi pesantren dengan membawa seluruh berkas persyaratan yang telah ditentukan."
+  },
+  {
+    uji: () => true, cls: "menunggu", judul: "MENUNGGU PERSETUJUAN",
+    pesan: "Terima kasih telah melakukan pendaftaran. Saat ini data dan berkas pendaftaran Anda sedang dalam proses pemeriksaan oleh panitia. Silakan menunggu informasi hasil seleksi selanjutnya."
+  }
 ];
 
 function kartuStatus(no, nama, jenjang, status) {
