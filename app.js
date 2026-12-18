@@ -4,10 +4,9 @@ const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbx-wz1YfEWU2XxMGhETkPktWnZ-W1Op2qe38rM6ezCHQhVk9D59B5twkG5UL8dx7aE/exec",
   TAHUN_AJARAN: "2027/2028",
   WA_PANITIA: "6285691228095", // format 62..., tanpa + atau spasi
- JADWAL: [
-  ["Pendaftaran PPDB", "Dibuka Januari 2027"],
-  
-]
+  PENGUMUMAN: [
+    ["Pendaftaran PPDB tahun ajaran 2027-2028", "Dibuka pada Januari 2027"]
+  ]
 };
 /* ======================================== */
 
@@ -19,7 +18,7 @@ let cur = 0, last = null;
 // Isi konten dari CONFIG
 $("#tahunAjaran").textContent = "Penerimaan Santri Baru " + CONFIG.TAHUN_AJARAN;
 $("#waLink").href = "https://wa.me/" + CONFIG.WA_PANITIA;
-$("#jadwal").innerHTML = CONFIG.JADWAL.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+$("#PENGUMUMAN").innerHTML = CONFIG.PENGUMUMAN.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
 
 function show(i) {
   cur = i;
